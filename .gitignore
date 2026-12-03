@@ -1,0 +1,7 @@
+# Local tooling and working files; only index.html, data/ and docs are published.
+.claude/
+.mcp.json
+_work/
+*.log
+.DS_Store
+Thumbs.db

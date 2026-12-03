@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genre Atlas</title>
+<meta name="description" content="Learn the world's music genres by ear: 13 music families and 130 genres, each with short audio demos, a drum-pattern diagram, a short history and real recordings to compare.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #F1F3EE;
+  --sheet: #FFFFFF;
+  --ink: #15171C;
+  --soft: #555B66;
+  --line: #D3D7CE;
+  --fam: #3F2FE0;          /* family colour, set per family in JS */
+  --fam-tint: #E6E3FB;
+  --kick: #15171C;
+  --snare: #F0356B;
+  --hat: #0E9E8E;
+  --bass: #E89B00;
+  --display: "Bricolage Grotesque", "Noto Sans TC", sans-serif;
+  --body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --wrap: 1340px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 19px; line-height: 1.85; -webkit-font-smoothing: antialiased; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+h1, h2, h3, h4, p, figure, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: var(--fam); text-underline-offset: 3px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--fam); outline-offset: 3px; }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 clamp(18px, 4vw, 56px); }
+.prose p + p { margin-top: 0.9em; }
+.prose { max-width: 36em; }
+
+/* top bar */
+.bar { position: sticky; top: 0; z-index: 20; background: var(--paper); border-bottom: 2px solid var(--ink); }
+.bar .wrap { display: flex; align-items: center; gap: 20px; min-height: 60px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
+.bar .brand { color: var(--ink); text-decoration: none; font-weight: 900; font-size: 20px; letter-spacing: 0.04em; margin-right: auto; }
+.bar nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.bar nav a { font-family: var(--display); font-weight: 700; font-size: 16px; text-decoration: none; color: var(--ink); padding: 4px 10px; border-radius: 99px; }
+.bar nav a:hover { background: var(--fam-tint); }
+.switch { display: inline-flex; border: 2px solid var(--ink); border-radius: 99px; overflow: hidden; }
+.switch button { border: 0; background: transparent; padding: 6px 18px; font-weight: 700; font-size: 16px; }
+.switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.bar .tools { display: flex; align-items: center; gap: 14px; }
+.bar .brand { white-space: nowrap; display: inline-flex; align-items: center; gap: 9px; }
+.bar .brand img { display: block; border-radius: 7px; }
+/* Home page: the record from the site icon, very large and faint, running off the top right corner. */
+.home { position: relative; overflow: hidden; }
+.home::before { content: ""; position: absolute; top: clamp(-260px, -16vw, -90px); right: clamp(-300px, -18vw, -110px); width: clamp(420px, 78vw, 1100px); aspect-ratio: 1;
+  background: url(record.svg) no-repeat center / contain; opacity: 0.14; pointer-events: none; }
+.home > * { position: relative; }
+@media (max-width: 480px) {
+  .bar .brand { font-size: 17px; letter-spacing: 0; }
+  .bar .tools { gap: 8px; }
+  .switch button { padding: 6px 10px; font-size: 14.5px; }
+  .bar .lang { font-size: 14px; }
+}
+.bar .lang { font-weight: 700; font-size: 15px; color: var(--ink); text-underline-offset: 4px; white-space: nowrap; }
+/* On a family page the bar takes that family's colour (the colour of its tile on the home page). */
+.bar.filled { background: var(--fam); }
+.bar.filled .brand, .bar.filled nav a, .bar.filled .lang, .bar.filled .switch button { color: #fff; }
+.bar.filled nav a:hover { background: rgba(255, 255, 255, 0.22); }
+.bar.filled .switch { border-color: #fff; }
+.bar.filled .switch button[aria-pressed="true"] { background: #fff; color: var(--fam); }
+.bar.filled :focus-visible { outline-color: #fff; }
+
+/* hero */
+.hero { padding-top: clamp(36px, 6vw, 84px); padding-bottom: 28px; }
+.hero .en { font-family: var(--display); font-weight: 600; font-size: clamp(18px, 2vw, 26px); color: var(--fam); font-stretch: 85%; }
+.hero h1 { text-wrap: balance; font-weight: 900; font-size: clamp(42px, 12vw, 176px); line-height: 1.02; letter-spacing: -0.02em; margin: 4px 0 14px -0.04em; }
+.hero .tagline { font-size: clamp(22px, 2.4vw, 32px); font-weight: 700; line-height: 1.45; max-width: 22em; }
+.hero-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; margin-top: 36px; }
+@media (min-width: 1040px) { .hero-body { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; } }
+
+h2.sec { font-weight: 900; font-size: clamp(30px, 3.4vw, 46px); line-height: 1.2; margin-bottom: 8px; }
+.sec-note { color: var(--soft); max-width: 36em; margin-bottom: 26px; }
+section.block { padding: clamp(40px, 6vw, 80px) 0; border-top: 2px solid var(--ink); }
+
+/* photos */
+.photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.photos figure:first-child { grid-column: 1 / -1; }
+.photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 25%; display: block; border-radius: 6px; background: var(--line); }
+.photos figure:first-child img { aspect-ratio: 16 / 9; }
+.photos figcaption { font-size: 15px; line-height: 1.6; margin-top: 6px; }
+.photos .credit { display: block; color: var(--soft); font-size: 12.5px; }
+.photos .credit a { color: inherit; }
+
+/* lineage chart */
+.chart-scroll { overflow-x: auto; background: var(--sheet); border: 2px solid var(--ink); border-radius: 10px; }
+.chart-scroll svg { display: block; min-width: 980px; width: 100%; height: auto; }
+.chart-scroll text { font-family: var(--body); }
+.ev-dot { cursor: pointer; }
+.ev-dot:hover .dot, .ev-dot.on .dot { fill: var(--fam); }
+.events { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 32px; margin-top: 26px; }
+.events li { padding: 16px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 38px 1fr; gap: 10px; scroll-margin-top: calc(var(--bar-h, 60px) + 16px); }
+.events li.on { background: var(--fam-tint); box-shadow: -12px 0 0 var(--fam-tint), 12px 0 0 var(--fam-tint); }
+.events .n { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; font-family: var(--display); font-weight: 700; font-size: 15px; display: grid; place-items: center; margin-top: 4px; }
+.events .yr { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1.2; }
+.events .t { font-weight: 700; }
+.events .d { font-size: 16.5px; line-height: 1.7; color: #2c3038; }
+
+/* dictionary */
+.dict { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.dict li { background: var(--sheet); border-radius: 10px; padding: 16px 18px; }
+.dict .w { font-family: var(--display); font-weight: 800; font-size: 23px; line-height: 1.25; }
+.dict .z { font-weight: 700; color: var(--fam); }
+.dict .x { font-size: 16.5px; line-height: 1.7; margin-top: 4px; }
+
+/* tempo ruler */
+.tempo { background: var(--sheet); border-radius: 10px; padding: 22px clamp(14px, 3vw, 34px) 14px; }
+.tempo-row { display: grid; grid-template-columns: 170px 1fr; gap: 12px; align-items: center; min-height: 40px; }
+.tempo-row .nm { font-family: var(--display); font-weight: 700; font-size: 18px; text-align: right; line-height: 1.2; }
+.tempo-track { position: relative; height: 22px; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 13)); border-radius: 4px; }
+.tempo-band { position: absolute; top: 0; bottom: 0; background: var(--fam); border-radius: 4px; }
+.tempo-band span { position: absolute; left: 100%; margin-left: 8px; white-space: nowrap; font-family: var(--display); font-weight: 700; font-size: 15px; line-height: 22px; }
+.tempo-axis { position: relative; height: 54px; margin-top: 6px; }
+.tempo-axis i { position: absolute; top: 0; transform: translateX(-50%); font-style: normal; font-family: var(--display); font-size: 14px; color: var(--soft); }
+.tempo-axis b { position: absolute; top: 22px; transform: translateX(-50%); font-size: 13.5px; font-weight: 500; white-space: nowrap; color: var(--ink); background: var(--paper); padding: 0 8px; border-radius: 99px; }
+@media (max-width: 640px) { .tempo-row { grid-template-columns: 96px 1fr; } .tempo-row .nm { font-size: 14px; } .tempo-band span { display: none; } .tempo-axis b { display: none; } .tempo-axis { height: 24px; } }
+.tempo-band.end span { left: auto; right: 100%; margin: 0 8px 0 0; }
+
+/* drum grid */
+.drum { background: var(--sheet); border: 2px solid var(--ink); border-radius: 10px; padding: 16px 16px 14px; }
+.drum-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.drum-head .ttl { font-weight: 700; font-size: 17px; margin-right: auto; }
+.drum-head .bpm { font-family: var(--display); font-weight: 700; font-size: 15px; color: var(--soft); }
+.play { border: 2px solid var(--ink); background: var(--ink); color: #fff; border-radius: 99px; padding: 4px 16px 4px 12px; font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+.play::before { content: ""; width: 0; height: 0; border-left: 10px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.play[aria-pressed="true"] { background: var(--snare); border-color: var(--snare); }
+.play[aria-pressed="true"]::before { width: 10px; height: 10px; border: 0; background: currentColor; }
+.grid { display: grid; grid-template-columns: 74px repeat(16, minmax(0, 1fr)); gap: 3px; align-items: stretch; }
+.grid .lab { font-size: 14px; font-weight: 700; display: flex; align-items: center; line-height: 1.2; }
+.grid .beat { grid-column: span 4; font-family: var(--display); font-weight: 800; font-size: 15px; padding-left: 4px; border-left: 2px solid var(--ink); line-height: 1.4; }
+.cell { aspect-ratio: 1 / 1; min-height: 16px; background: #EDEFE9; border-radius: 4px; display: grid; place-items: center; }
+.cell.b1 { background: #DCE0D6; }
+.cell.now { box-shadow: inset 0 0 0 2px var(--ink); }
+.cell i { display: block; border-radius: 50%; }
+.r-kick .cell i { width: 78%; height: 78%; background: var(--kick); }
+.r-snare .cell i { width: 62%; height: 62%; background: var(--snare); border-radius: 3px; }
+.r-hat .cell i { width: 22%; height: 66%; background: var(--hat); border-radius: 2px; }
+.r-hat .cell.open i { width: 60%; height: 60%; background: transparent; border: 3px solid var(--hat); border-radius: 50%; }
+.r-bass .cell i { width: 86%; height: 34%; background: var(--bass); border-radius: 3px; }
+.drum .cap { font-size: 16px; line-height: 1.7; margin-top: 12px; }
+.drum .fine { font-size: 13px; color: var(--soft); margin-top: 4px; line-height: 1.5; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 15px; margin-bottom: 22px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { display: inline-block; }
+
+/* rhythm blocks */
+.rhythms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 34px 40px; }
+.rhythm h3 { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1.15; }
+.rhythm .z { font-weight: 700; color: var(--fam); font-size: 20px; }
+.rhythm p.m { margin: 8px 0 14px; }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+@media (max-width: 560px) { .duo { grid-template-columns: 1fr; } }
+
+/* suno player */
+.clip iframe, .q iframe { width: 100%; height: 160px; border: 0; border-radius: 8px; background: #1b2a4a; display: block; }
+.clip .tag { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14.5px; font-weight: 700; margin-bottom: 4px; min-height: 30px; }
+.info { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ink); background: var(--sheet); font-family: Georgia, serif; font-style: italic; font-weight: 700; font-size: 16px; line-height: 1; display: inline-grid; place-items: center; padding: 0; }
+.info:hover { background: var(--ink); color: #fff; }
+[popover] { border: 2px solid var(--ink); border-radius: 12px; padding: 22px 26px; max-width: min(92vw, 460px); background: var(--sheet); color: var(--ink); font-size: 16.5px; line-height: 1.7; }
+[popover]::backdrop { background: rgba(21, 23, 28, 0.35); }
+[popover] h4 { font-size: 19px; margin-bottom: 8px; }
+[popover] dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
+[popover] dt { color: var(--soft); }
+[popover] dd { margin: 0; font-weight: 700; }
+[popover] .fine { font-size: 14px; color: var(--soft); margin-top: 12px; }
+
+/* genre */
+.genre { padding: clamp(44px, 7vw, 96px) 0; border-top: 2px solid var(--ink); scroll-margin-top: calc(var(--bar-h, 60px) + 8px); }
+.genre-head { display: grid; gap: 10px 40px; align-items: end; margin-bottom: 34px; }
+@media (min-width: 1040px) { .genre-head { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+.genre-head h2 { font-family: var(--display); font-weight: 800; font-stretch: 80%; font-size: clamp(60px, 10.5vw, 150px); line-height: 0.95; letter-spacing: -0.03em; color: var(--fam); margin-left: -0.04em; overflow-wrap: anywhere; }
+.genre-head .zh { font-weight: 900; font-size: clamp(30px, 3.6vw, 48px); line-height: 1.2; }
+.genre-head .one { font-size: clamp(20px, 2vw, 25px); font-weight: 700; line-height: 1.55; margin-top: 8px; }
+.origin { background: var(--fam-tint); border-radius: 10px; padding: 14px 18px; font-size: 17px; line-height: 1.75; }
+.origin b { display: block; font-size: 14.5px; color: var(--fam); }
+.genre-body { display: grid; gap: 44px; }
+@media (min-width: 1040px) { .genre-body { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } }
+.genre-side > * + * { margin-top: 20px; }
+.sub { font-weight: 900; font-size: 24px; line-height: 1.3; margin: 0 0 10px; display: flex; align-items: center; gap: 10px; }
+.sub::before { content: ""; width: 14px; height: 14px; background: var(--fam); border-radius: 50%; flex: none; }
+.genre-main > section + section { margin-top: 40px; }
+.marks { display: grid; gap: 12px; max-width: 38em; }
+.marks li { background: var(--sheet); border-radius: 10px; padding: 14px 18px; border-left: 8px solid var(--fam); }
+.marks b { display: block; font-size: 20px; }
+.promptbox { background: var(--ink); color: #F1F3EE; border-radius: 10px; padding: 16px 18px; }
+.promptbox .k { font-size: 14.5px; font-weight: 700; opacity: 0.75; }
+.promptbox code { display: block; font-family: var(--display); font-size: 17px; line-height: 1.55; margin: 4px 0 10px; overflow-wrap: anywhere; }
+.promptbox p { font-size: 15.5px; line-height: 1.7; }
+details.cmp { border: 2px dashed var(--ink); border-radius: 10px; padding: 12px 16px; }
+details.cmp summary { font-weight: 700; cursor: pointer; }
+details.cmp[open] summary { margin-bottom: 10px; }
+details.cmp .note { font-size: 16px; margin-top: 10px; }
+.mini-tempo { background: var(--sheet); border-radius: 10px; padding: 14px 16px 6px; }
+.mini-tempo .cap { font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+
+/* landmark tracks */
+.tracks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 22px; }
+.track .thumb { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; padding: 0; border-radius: 8px; overflow: hidden; background: #000; }
+.track .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.track .thumb::after { content: ""; position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(21, 23, 28, 0.82) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center / 34px no-repeat; }
+.track iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; display: block; }
+.track .yr { font-family: var(--display); font-weight: 800; font-size: 15px; color: var(--fam); margin-top: 8px; }
+.track .tt { font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1.2; }
+.track .zt { font-weight: 700; }
+.track .ar { font-size: 16px; color: var(--soft); }
+.track .why { font-size: 16px; line-height: 1.7; margin-top: 4px; }
+.track .out { font-size: 14.5px; }
+
+.photos.wide { margin-top: 44px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.photos.wide figure:first-child { grid-column: auto; }
+.photos.wide img, .photos.wide figure:first-child img { aspect-ratio: 4 / 3; }
+/* jukebox: shared YouTube player + track list */
+.jukebox { margin-top: 48px; }
+.jb { display: grid; gap: 22px; background: var(--sheet); border: 2px solid var(--ink); border-radius: 12px; padding: 18px; }
+@media (min-width: 900px) { .jb { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; } .jb-list { max-height: 560px; overflow-y: auto; } }
+.jb-screen { aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; display: grid; }
+.jb-screen iframe, .jb-screen .thumb { width: 100%; height: 100%; border: 0; padding: 0; display: block; position: relative; background: #000; }
+.jb-screen .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jb-screen .thumb::after { content: ""; position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: rgba(21, 23, 28, 0.82) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center / 38px no-repeat; }
+.jb-none { color: #fff; place-self: center; }
+.jb-note { margin-top: 14px; }
+.jb-note .tt { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1.25; }
+.jb-note .zt { font-family: var(--body); font-size: 19px; font-weight: 700; margin-left: 8px; }
+.jb-note .ar { color: var(--soft); font-size: 16px; }
+.jb-note .why { font-size: 17px; line-height: 1.75; margin-top: 6px; max-width: 36em; }
+.jb-note .ver { font-size: 14.5px; color: var(--soft); }
+.jb-note .out { font-size: 14.5px; }
+.jb-group + .jb-group { margin-top: 18px; }
+.jb-group h4 { font-size: 16px; font-weight: 900; color: var(--fam); margin-bottom: 4px; }
+.jb-group button { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: baseline; width: 100%; text-align: left; border: 0; background: transparent; border-top: 1px solid var(--line); padding: 9px 10px; border-radius: 0; }
+.jb-group button:hover { background: var(--paper); }
+.jb-group button[aria-current="true"] { background: var(--fam-tint); box-shadow: inset 5px 0 0 var(--fam); }
+.jb-group .y { font-family: var(--display); font-weight: 800; font-size: 15px; color: var(--soft); }
+.jb-group .n b { display: block; font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.3; }
+.jb-group .n span { font-size: 14.5px; color: var(--soft); line-height: 1.4; display: block; }
+/* pairs */
+.pair { display: grid; gap: 24px 36px; padding: 34px 0; border-top: 1px solid var(--line); }
+@media (min-width: 1040px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pair .diff { grid-column: 1 / -1; } }
+.pair h3 { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1.1; color: var(--fam); margin-bottom: 10px; }
+.pair h3 small { font-family: var(--body); font-size: 20px; color: var(--ink); font-weight: 700; margin-left: 10px; }
+.pair .diff { font-size: 20px; max-width: 38em; }
+.pair .side > * + * { margin-top: 12px; }
+
+/* quiz */
+.quiz-top { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 40px 0 24px; }
+.quiz-top h1 { font-weight: 900; font-size: clamp(40px, 6vw, 76px); line-height: 1.1; margin-right: auto; }
+.score { font-family: var(--display); font-weight: 800; font-size: 34px; }
+.ghost { border: 2px solid var(--ink); background: transparent; border-radius: 99px; padding: 6px 18px; font-weight: 700; }
+.ghost:hover { background: var(--ink); color: #fff; }
+.qlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 26px; padding-bottom: 80px; align-items: start; }
+.q { background: var(--sheet); border-radius: 12px; padding: 20px; }
+/* Crop the left part of the Suno embed so the cover image cannot give the answer away. */
+.q .crop { overflow: hidden; border-radius: 8px; max-width: 400px; }
+.q .crop iframe { width: calc(100% + 160px); margin-left: -160px; max-width: none; border-radius: 0; }
+.home-title { font-size: clamp(48px, 9vw, 128px) !important; }
+.fams { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; margin-top: 40px; padding-bottom: 60px; }
+.fams a, .fams .off { display: flex; flex-direction: column; justify-content: flex-end; min-height: 190px; padding: 20px 22px; border-radius: 12px; text-decoration: none; color: #fff; }
+.fams a:hover { filter: brightness(1.12); }
+.fams .off { background: transparent; border: 2px dashed; }
+.fams .fn { font-weight: 900; font-size: 34px; line-height: 1.2; }
+.fams .fe { font-family: var(--display); font-weight: 600; font-size: 17px; opacity: 0.9; }
+.fams .fs { font-size: 14px; margin-top: 4px; }
+.q .no { font-family: var(--display); font-weight: 800; font-size: 26px; margin-bottom: 8px; }
+.q .opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.q .opts button { border: 2px solid var(--ink); background: var(--sheet); border-radius: 99px; padding: 5px 16px; font-family: var(--display); font-weight: 700; font-size: 17px; }
+.q .opts button:hover:not(:disabled) { background: var(--fam-tint); }
+.q .opts button:disabled { cursor: default; opacity: 0.45; }
+.q .opts button.right { background: var(--hat); border-color: var(--hat); color: #fff; opacity: 1; }
+.q .opts button.wrong { background: var(--snare); border-color: var(--snare); color: #fff; opacity: 1; }
+.reveal { margin-top: 18px; border-top: 2px solid var(--ink); padding-top: 16px; }
+.reveal .v { font-weight: 900; font-size: 22px; }
+.reveal .g { font-family: var(--display); font-weight: 800; font-size: 44px; line-height: 1.1; color: var(--fam); }
+.reveal .g small { font-family: var(--body); font-size: 22px; color: var(--ink); margin-left: 10px; }
+.reveal > * + * { margin-top: 12px; }
+.reveal .marks li { background: var(--paper); }
+footer { border-top: 2px solid var(--ink); padding: 26px 0 60px; font-size: 15px; color: var(--soft); }
+footer p { max-width: 46em; }
+footer p + p { margin-top: 8px; }
+
+/* small screens */
+.swipe { display: none; font-size: 14.5px; color: var(--soft); margin-bottom: 6px; }
+@media (max-width: 1040px) { .swipe { display: block; } }
+[popover] { max-height: 85vh; overflow-y: auto; }
+.jb-screen { scroll-margin-top: calc(var(--bar-h, 60px) + 12px); }
+@media all {
+  .bar .wrap { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; min-height: 0; padding-bottom: 0; align-items: center; }
+  .bar .brand { margin-right: 0; }
+  .bar nav { grid-row: 2; grid-column: 1 / -1; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    margin: 0 calc(-1 * clamp(18px, 4vw, 56px)); padding: 0 clamp(18px, 4vw, 56px) 6px;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .bar nav::-webkit-scrollbar { display: none; }
+  .bar nav a { flex: none; white-space: nowrap; padding: 8px 12px; }
+  .bar .tools { margin-bottom: 6px; }
+}
+@media (max-width: 640px) { .reveal .g { font-size: 36px; } .reveal .g small { display: block; margin: 4px 0 0; } }
+@media (max-width: 480px) {
+  .genre-head h2 { font-size: clamp(40px, 14vw, 60px); text-wrap: balance; }
+  .grid { grid-template-columns: 58px repeat(16, minmax(0, 1fr)); gap: 2px; } .grid .lab { font-size: 12.5px; } .drum { padding: 14px 10px; }
+}
+@media (pointer: coarse) {
+  .info { width: 40px; height: 40px; }
+  .jb-note .out { display: inline-block; padding: 8px 0; }
+}
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="30" height="30"><span data-l>Genre Atlas</span></a>
+  <nav id="jump" aria-label="Jump to a genre"></nav>
+  <div class="tools">
+    <div class="switch" role="group" aria-label="Switch mode">
+      <button type="button" id="m-study" aria-pressed="true" data-l>Guide</button>
+      <button type="button" id="m-quiz" aria-pressed="false" data-l>Blind quiz</button>
+    </div>
+    <a class="lang" id="lang" href="?lang=zh" lang="zh-Hant" hreflang="zh-Hant">中文</a>
+  </div>
+</div></header>
+<main id="study"></main>
+<main id="quiz" hidden></main>
+<footer><div class="wrap">
+  <p data-l>The audio demos are about 30 seconds long and were made with Suno's AI. They are examples for learning, not the original songs. For the real thing, see “Hear the real recordings” under each genre; those videos are provided by their uploaders on YouTube.</p>
+  <p data-l>No player, or no sound when you press play? The demos and videos are hosted by Suno and YouTube. This happens when those services cannot be reached for a moment. Try again a little later.</p>
+  <p data-l>Photos come from Wikimedia Commons; the author and license are listed under each one. The text has been fact-checked, but it may still contain mistakes. If you find one, please report it on <a href="https://github.com/weiwei84530/genre-atlas/issues" target="_blank" rel="noopener">GitHub</a>. This is a non-commercial learning site.</p>
+</div></footer>
+
+<script src="data/index.js"></script>
+<script>
+(function () {
+  "use strict";
+  /* ---------- language ---------- */
+  var LANG = (function () {
+    var q = new URLSearchParams(location.search).get("lang"), saved = null;
+    try { saved = localStorage.getItem("genre-atlas:lang"); } catch (e) {}
+    var l = q || saved || "en";
+    l = l === "zh" ? "zh" : "en";
+    try { localStorage.setItem("genre-atlas:lang", l); } catch (e) {}
+    return l;
+  })();
+  document.documentElement.lang = LANG === "zh" ? "zh-Hant" : "en";
+  // English is the source language of the interface; this table holds the Traditional Chinese edition.
+  var ZH = {
+    "Guide": "看圖鑑",
+    "Blind quiz": "盲聽測驗",
+    "Jump to a genre": "跳到曲風",
+    "Switch mode": "切換模式",
+    "The audio demos are about 30 seconds long and were made with Suno's AI. They are examples for learning, not the original songs. For the real thing, see “Hear the real recordings” under each genre; those videos are provided by their uploaders on YouTube.": "試聽片段是用 Suno 的 AI 生成的示範（約 30 秒），不是原曲，只供學習參考；原曲請看每個曲風的「找原曲來聽」，影片由 YouTube 上的原上傳者提供。",
+    "No player, or no sound when you press play? The demos and videos are hosted by Suno and YouTube. This happens when those services cannot be reached for a moment. Try again a little later.": "播放器沒有出現或按了沒聲音？片段和影片都放在 Suno 與 YouTube 上，對方服務暫時連不上時就會這樣，過一陣子再試。",
+    "Photos come from Wikimedia Commons; the author and license are listed under each one. The text has been fact-checked, but it may still contain mistakes. If you find one, please report it on <a href=\"https://github.com/weiwei84530/genre-atlas/issues\" target=\"_blank\" rel=\"noopener\">GitHub</a>. This is a non-commercial learning site.": "照片來自 Wikimedia Commons，作者與授權見各圖說。文字內容經過查證，但仍可能有錯；發現錯誤歡迎到 <a href=\"https://github.com/weiwei84530/genre-atlas/issues\" target=\"_blank\" rel=\"noopener\">GitHub</a> 回報。這是非商業的學習網站。",
+    "Learn the world's music genres by ear: 13 music families and 130 genres, each with short audio demos, a drum-pattern diagram, a short history and real recordings to compare.": "用聽的認識世界上的音樂曲風：13 個音樂家族、130 種曲風，每種都有試聽片段、鼓點圖、小故事和原曲對照。",
+      "Beat {n}": "第 {n} 拍",
+      "{n} s": "{n} 秒",
+      ", ": "、",
+      "Prompt sent: {p}": "送出的提示詞：{p}",
+      "Demo {n}": "試聽 {n}",
+      "about {n}: {what}": "約 {n}：{what}",
+      "Play {artist}: {title}": "播放 {artist}：{title}",
+      "“{x}”": "「{x}」",
+      "From the album {x}": "收錄於專輯《{x}》",
+      "Video version: {x}": "影片版本：{x}",
+      "album {x}": "專輯《{x}》",
+      "{x}: family tree and timeline": "{x}的族譜時間軸",
+      "{y}": "{y} 年",
+      "{y}: {t}": "{y} 年：{t}",
+      " Note: the years before {y} cover a very long stretch, so the chart squeezes them into the gray band on the left. One step there stands for many more years.": "注意：{y} 年以前的年代很長，圖上把它壓縮在左邊灰色的那一段，所以那裡的一小格代表比較多年。",
+      "Start with {n} drum patterns": "先認識{n}種鼓點",
+      "A typical {x} beat": "{x} 的典型鼓點",
+      "Usual tempo: {a}–{b} beats per minute": "常見速度：每分鐘 {a}–{b} 拍",
+      "{x} demo": "{x} 試聽",
+      "Question {n}": "第 {n} 題",
+      "Could not find the data files for this family ({x}).": "找不到這個家族的資料檔（{x}）。",
+      "Genre Atlas": "曲風聆聽圖鑑",
+      "Each horizontal line is one genre, drawn from the time it was born until today. A dotted line shows which genre it grew out of. Click a number on the chart to see what happened that year.": "每一條橫線是一種曲風，從它誕生的年代一路畫到現在。虛線表示它是從哪一種曲風長出來的。點圖上的數字，可以看那一年發生了什麼事。",
+      "Pick a track from the list and it plays in the player. Listen to the early classics first, then the recent ones, and notice what stayed the same and what changed.": "點清單裡的一首，就會在播放器播放。先聽早期的經典，再聽近年的作品，比比看哪些地方沒變、哪些地方變了。",
+      " Each grid reads left to right as one bar, cut into 16 steps, four steps to a beat. A filled step means a hit at that moment.": "圖由左到右是一小節，切成 16 小格，每 4 格是一拍。有圖案的格子就是那個時間點要打一下。",
+      "Press play, listen for 30 seconds and guess the genre. After you choose, the key points of the right genre open up, so a wrong guess still teaches you something.": "按播放聽 30 秒，猜它是哪一種曲風。選完之後會展開那個曲風的重點，答錯也能馬上對照。",
+      "BPM means beats per minute: the bigger the number, the faster the music. Each bar shows the usual tempo range of a genre.": "BPM 是「每分鐘幾拍」，數字越大就越快。色塊是每種曲風常見的速度範圍。",
+      "A simplified, typical example. The button plays computer-made demo sounds, not a real record.": "簡化過的典型範例；按鈕播出的是電腦合成的示範音，不是真實唱片。",
+      "These numbers come from Suno's analysis model listening to the audio. It can be wrong.": "這些是 Suno 的分析模型從聲音裡量出來的結果，可能有誤判。",
+      "These words come up again and again below. Skim them now and come back when you forget one.": "下面的介紹會反覆出現這些詞，先看一眼，之後忘了再回來查。",
+      "Pick a music family. Read the stories, listen along, and get to know the world's genres.": "挑一個音樂家族，邊看故事邊聽，認識世界上的各種曲風。",
+      " Genres with no steady beat, or with widely varying tempo, are left out.": "沒有固定拍子、或速度變化很大的曲風，不列在這裡。",
+      "Listen to one demo of each, read the note below, then listen again.": "先各聽一段，再看下面的說明，然後回頭再聽一次。",
+      "In this family, the drum pattern is the easiest way to tell genres apart.": "這個家族的曲風，最容易從鼓的打法分辨。",
+      "Both demos were made by giving Suno this prompt": "這兩段是用這句提示詞請 Suno 做的",
+      "Hi-hat: the thin “tss”": "腳踏鈸（hi-hat）：細細的「嘶」",
+      "Lyrics it was asked to sing (written for this demo)": "請它唱的歌詞（為這個示範原創的）",
+      "Not this one. No problem: see what the difference is": "這題是另一種，沒關係，看看差在哪",
+      "← Swipe sideways to see the whole chart →": "← 左右滑動可以看完整的圖 →",
+      "Open hi-hat: a longer “tssss”": "打開的腳踏鈸：拉長的「嘶——」",
+      "No playable video was found for this track.": "這首沒有找到可以放的影片。",
+      "Drum grid: one bar in 16 steps": "鼓點圖：一小節 16 格",
+      "Open on YouTube": "在 YouTube 開啟",
+      "Snare or clap: the sharp “crack”": "小鼓或拍手：清脆的「啪」",
+      "Suno-made drums 1": "Suno 生成的鼓 1",
+      "Suno-made drums 2": "Suno 生成的鼓 2",
+      "Show measurements for this clip": "看這段片段的量測資料",
+      "Kick drum: the deep “boom”": "大鼓：最低沉的「咚」",
+      "Easy to mix up: side by side": "容易搞混的兩兩比一比",
+      " Measurements for this clip": " 這段片段的量測資料",
+      "Measurements for this clip": "這段片段的量測資料",
+      "How it sounds today": "現在聽起來是這樣",
+      "What grew out of it": "後來長出了什麼",
+      "resting heartbeat": "安靜時的心跳",
+      "Name only 1": "只給名稱 1",
+      "Name only 2": "只給名稱 2",
+      "What to listen for": "耳朵要抓什麼",
+      "Where the name comes from": "名字怎麼來的",
+      "Back to the list of families": "回到家族列表",
+      "Snare / clap": "小鼓／拍手",
+      "Play this beat": "聽這個鼓點",
+      "What the model heard": "模型聽到的",
+      "running steps": "跑步的腳步",
+      "Early classics": "早期的經典",
+      "Hear the real recordings": "找原曲來聽",
+      "Family tree and timeline": "族譜時間軸",
+      "Measured tempo": "實測速度",
+      "brisk walking": "快步走路",
+      "Fast and slow": "誰快誰慢",
+      "Only this was written": "只寫這樣",
+      "Where it came from": "怎麼來的",
+      "Typical beat": "典型鼓點",
+      "Shuffle again": "重新洗牌",
+      "Blind listening quiz": "盲聽測驗",
+      "Not ready yet": "還沒做好",
+      "Hi-hat": "腳踏鈸",
+      "Drum grid": "鼓點圖",
+      "Photo: ": "照片：",
+      "Mini glossary": "小辭典",
+      "A short story": "小故事",
+      "Compare": "比一比",
+      "Correct": "答對了",
+      "Kick": "大鼓",
+      "Bass": "低音",
+      "Stop": "停止",
+      "Key": "調性",
+      "Meter": "拍號",
+      "Length": "長度",
+      "Now": "現在"
+  };
+  function L(s) { return LANG === "zh" && ZH[s] !== undefined ? ZH[s] : s; }
+  function Lf(s, vars) { return L(s).replace(/\{(\w+)\}/g, function (m, k) { return vars[k] === undefined ? "" : vars[k]; }); }
+  // Static markup is written in English; elements marked data-l are swapped for the Chinese edition.
+  if (LANG === "zh") {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-l]"), function (n) { n.innerHTML = L(n.innerHTML); });
+    Array.prototype.forEach.call(document.querySelectorAll("[aria-label]"), function (n) { n.setAttribute("aria-label", L(n.getAttribute("aria-label"))); });
+    document.title = L("Genre Atlas");
+    document.querySelector('meta[name="description"]').content = L(document.querySelector('meta[name="description"]').content);
+  }
+  function withLang(url) { return LANG === "zh" ? url + (url.indexOf("?") < 0 ? "?" : "&") + "lang=zh" : url; }
+  // Data lives in data/<lang>/<familyId>.family.js / .landmarks.js / .images.js; the page shows one family at a time (?f=<id>).
+  (function () {
+    var a = document.getElementById("lang"), q = new URLSearchParams(location.search);
+    q.set("lang", LANG === "zh" ? "en" : "zh");
+    a.href = "?" + q.toString();
+    if (LANG === "zh") { a.textContent = "English"; a.lang = "en"; a.hreflang = "en"; }
+    document.querySelector(".brand").href = withLang("index.html");
+  })();
+  var INDEX = window.FAMILY_INDEX || [];
+  var famId = new URLSearchParams(location.search).get("f");
+  var FAMILIES = [], LANDMARKS = {}, IMAGES = {};
+  // One colour pair per family id, so every family page looks related but distinct.
+  // [main colour, light tint, page background] per family id.
+  var FAMILY_COLOURS = {
+    blues_soul: ["#1B4FC4", "#DCE6F9", "#EEF1F6"], jazz: ["#6B2FB8", "#E9DEF7", "#F2EFF5"], rock: ["#C8281C", "#F8DCD8", "#F5F0EE"],
+    metal: ["#2F3640", "#DDE0E5", "#ECEDEE"], pop: ["#E0218A", "#FBDBEC", "#F7F0F3"], hiphop: ["#A86400", "#F4E5C8", "#F4F1E8"],
+    edm: ["#3F2FE0", "#E6E3FB", "#F1F3EE"], ambient: ["#0F7F8F", "#D5EDF0", "#EDF3F3"], classical: ["#7A5518", "#EEE4CF", "#F3F0E8"],
+    folk_country: ["#3B7A22", "#DEEDD6", "#EFF3EB"], latin: ["#E0530F", "#FBE1D2", "#F6F1EC"], africa: ["#00795A", "#D2EEE4", "#EDF3EF"],
+    asia_mideast: ["#A61E4D", "#F5DAE3", "#F5EFF0"]
+  };
+  var ROWS = [["hat", L("Hi-hat")], ["snare", L("Snare / clap")], ["kick", L("Kick")], ["bass", L("Bass")]];
+  var uid = 0;
+
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    for (var k in attrs || {}) {
+      if (k === "text") n.textContent = attrs[k];
+      else if (k === "class") n.className = attrs[k];
+      else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function svg(tag, attrs, text) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (var k in attrs || {}) n.setAttribute(k, attrs[k]);
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function paras(list) {
+    var arr = Array.isArray(list) ? list : (list ? [list] : []);
+    return el("div", { class: "prose" }, arr.map(function (t) { return el("p", { text: t }); }));
+  }
+
+  /* ---------- drum machine (Web Audio demo sounds) ---------- */
+  var audio = null, timer = null, active = null;
+  function stopDrum() {
+    if (timer) clearInterval(timer);
+    timer = null;
+    if (active) {
+      active.btn.setAttribute("aria-pressed", "false");
+      active.btn.textContent = L("Play this beat");
+      active.cols.forEach(function (col) { col.forEach(function (c) { c.classList.remove("now"); }); });
+    }
+    active = null;
+  }
+  function noise(len) {
+    var buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    var s = audio.createBufferSource(); s.buffer = buf; return s;
+  }
+  function hit(kind, t) {
+    var g = audio.createGain(); g.connect(audio.destination);
+    if (kind === "kick") {
+      var o = audio.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+      g.gain.setValueAtTime(0.95, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(g); o.start(t); o.stop(t + 0.32);
+    } else if (kind === "snare") {
+      var n = noise(0.2), f = audio.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1900; f.Q.value = 0.7;
+      g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.17); n.connect(f); f.connect(g); n.start(t);
+      var o2 = audio.createOscillator(), g2 = audio.createGain(); o2.frequency.setValueAtTime(210, t);
+      g2.gain.setValueAtTime(0.3, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.09); o2.connect(g2); g2.connect(audio.destination); o2.start(t); o2.stop(t + 0.1);
+    } else if (kind === "hat" || kind === "open") {
+      var len = kind === "open" ? 0.22 : 0.045, n2 = noise(len + 0.02), f2 = audio.createBiquadFilter(); f2.type = "highpass"; f2.frequency.value = 7500;
+      g.gain.setValueAtTime(kind === "open" ? 0.22 : 0.17, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); n2.connect(f2); f2.connect(g); n2.start(t);
+    } else if (kind === "bass") {
+      var o3 = audio.createOscillator(), f3 = audio.createBiquadFilter(); o3.type = "sawtooth"; o3.frequency.value = 55; f3.type = "lowpass"; f3.frequency.value = 420;
+      g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); o3.connect(f3); f3.connect(g); o3.start(t); o3.stop(t + 0.12);
+    }
+  }
+  function startDrum(pattern, btn, cols) {
+    stopDrum();
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    if (audio.state === "suspended") audio.resume();
+    active = { btn: btn, cols: cols };
+    btn.setAttribute("aria-pressed", "true"); btn.textContent = L("Stop");
+    var stepLen = 60 / pattern.bpm / 4, step = 0, next = audio.currentTime + 0.08;
+    timer = setInterval(function () {
+      while (next < audio.currentTime + 0.12) {
+        var s = step % 16, t = next + (pattern.swing && s % 2 === 1 ? stepLen * 0.22 : 0);
+        for (var r in pattern.rows) {
+          var ch = pattern.rows[r].charAt(s);
+          if (ch === "x") hit(r, t); else if (ch === "o") hit("open", t);
+        }
+        (function (s, t) {
+          setTimeout(function () {
+            if (!active || active.cols !== cols) return;
+            cols.forEach(function (col, i) { col.forEach(function (c) { c.classList.toggle("now", i === s); }); });
+          }, Math.max(0, (t - audio.currentTime) * 1000));
+        })(s, t);
+        next += stepLen; step++;
+      }
+    }, 25);
+  }
+  function drum(pattern, title) {
+    if (!pattern || !pattern.rows) return null;
+    var grid = el("div", { class: "grid", role: "img", "aria-label": L("Drum grid: one bar in 16 steps") });
+    var cols = []; for (var i = 0; i < 16; i++) cols.push([]);
+    grid.appendChild(el("div", { class: "lab" }));
+    for (var b = 1; b <= 4; b++) grid.appendChild(el("div", { class: "beat", text: Lf("Beat {n}", { n: b }) }));
+    ROWS.forEach(function (row) {
+      var str = pattern.rows[row[0]]; if (!str) return;
+      var line = el("div", { class: "r-" + row[0], style: "display:contents" });
+      line.appendChild(el("div", { class: "lab", text: row[1] }));
+      for (var i = 0; i < 16; i++) {
+        var ch = str.charAt(i), c = el("div", { class: "cell" + (i % 4 === 0 ? " b1" : "") + (ch === "o" ? " open" : "") }, ch === "x" || ch === "o" ? [el("i")] : []);
+        cols[i].push(c); line.appendChild(c);
+      }
+      grid.appendChild(line);
+    });
+    var btn = el("button", { type: "button", class: "play", "aria-pressed": "false", text: L("Play this beat") });
+    btn.addEventListener("click", function () { if (active && active.btn === btn) stopDrum(); else startDrum(pattern, btn, cols); });
+    return el("div", { class: "drum" }, [
+      el("div", { class: "drum-head" }, [el("span", { class: "ttl", text: title || L("Drum grid") }), el("span", { class: "bpm", text: pattern.bpm + " BPM" }), btn]),
+      grid,
+      pattern.caption ? el("p", { class: "cap", text: pattern.caption }) : null,
+      el("p", { class: "fine", text: L("A simplified, typical example. The button plays computer-made demo sounds, not a real record.") })
+    ]);
+  }
+
+  /* ---------- Suno clip player with hidden measurement info ---------- */
+  function infoButton(take, prompt) {
+    if (!take || take.bpm === undefined) return null;
+    var id = "pop" + (++uid);
+    var pop = el("div", { id: id, popover: "" }, [
+      el("h4", { text: L("Measurements for this clip") }),
+      el("dl", {}, [
+        el("dt", { text: L("Measured tempo") }), el("dd", { text: take.bpm + " BPM" }),
+        el("dt", { text: L("Key") }), el("dd", { text: take.key || "—" }),
+        el("dt", { text: L("Meter") }), el("dd", { text: take.meter || "—" }),
+        el("dt", { text: L("Length") }), el("dd", { text: take.duration ? Lf("{n} s", { n: take.duration }) : "—" }),
+        el("dt", { text: L("What the model heard") }), el("dd", { text: (take.heard || []).join(L(", ")) || "—" })
+      ]),
+      prompt ? el("p", { class: "fine", text: Lf("Prompt sent: {p}", { p: prompt }) }) : null,
+      el("p", { class: "fine", text: L("These numbers come from Suno's analysis model listening to the audio. It can be wrong.") })
+    ]);
+    return el("span", {}, [el("button", { type: "button", class: "info", popovertarget: id, "aria-label": L("Show measurements for this clip"), text: "i" }), pop]);
+  }
+  function clip(id, label, take, prompt) {
+    var f = el("iframe", { src: "https://suno.com/embed/" + id, title: label, loading: "lazy", allow: "autoplay; encrypted-media" });
+    return el("div", { class: "clip" }, [el("div", { class: "tag" }, [el("span", { text: label }), infoButton(take, prompt)]), f]);
+  }
+  function takesDuo(takes, prompt, labels) {
+    return el("div", { class: "duo" }, (takes || []).map(function (t, i) {
+      var take = typeof t === "string" ? { id: t } : t;
+      return clip(take.id, labels ? labels[i] : Lf("Demo {n}", { n: i + 1 }), take, prompt);
+    }));
+  }
+
+  /* ---------- tempo ruler ---------- */
+  var T_MIN = 60, T_MAX = 190;
+  function pct(v) { return ((v - T_MIN) / (T_MAX - T_MIN) * 100) + "%"; }
+  function band(g, withLabel) {
+    // Clamp to the ruler so very slow or very fast genres stay inside the track; the label keeps the real numbers.
+    var lo = Math.max(T_MIN, Math.min(T_MAX - 4, g.bpm_range[0])), hi = Math.max(lo + 4, Math.min(T_MAX, g.bpm_range[1]));
+    return el("div", { class: "tempo-band" + ((hi - T_MIN) / (T_MAX - T_MIN) > 0.85 ? " end" : ""), style: "left:" + pct(lo) + ";width:" + ((hi - lo) / (T_MAX - T_MIN) * 100) + "%" },
+      withLabel ? [el("span", { text: g.bpm_range[0] + "–" + g.bpm_range[1] })] : []);
+  }
+  function tempoRow(g) {
+    if (!g.bpm_range) return null;
+    return el("div", { class: "tempo-row" }, [el("div", { class: "nm", text: g.name }), el("div", { class: "tempo-track" }, [band(g, true)])]);
+  }
+  function tempoAxis() {
+    var ax = el("div", { class: "tempo-axis" });
+    for (var v = 60; v <= 180; v += 20) ax.appendChild(el("i", { style: "left:" + pct(v), text: String(v) }));
+    [[70, L("resting heartbeat")], [115, L("brisk walking")], [172, L("running steps")]].forEach(function (a) { ax.appendChild(el("b", { style: "left:" + pct(a[0]), text: Lf("about {n}: {what}", { n: a[0], what: a[1] }) })); });
+    return el("div", { class: "tempo-row" }, [el("div", { class: "nm" }), ax]);
+  }
+
+  /* ---------- photos ---------- */
+  function photos(list, max) {
+    list = (list || []).slice(0, max || 4);
+    if (!list.length) return null;
+    return el("div", { class: "photos" }, list.map(function (im) {
+      var img = el("img", { src: im.url, alt: im.subject || im.caption || "", loading: "lazy", referrerpolicy: "no-referrer" });
+      var fig = el("figure", {}, [img, el("figcaption", {}, [im.caption || "",
+        el("span", { class: "credit" }, [L("Photo: "), el("a", { href: im.page, target: "_blank", rel: "noopener", text: (im.credit || "Wikimedia Commons") }), im.license ? " (" + im.license + ")" : ""])])]);
+      img.addEventListener("error", function () { fig.remove(); });
+      return fig;
+    }));
+  }
+
+  /* ---------- landmark tracks (YouTube) ---------- */
+  function track(t) {
+    var url = "https://www.youtube.com/watch?v=" + t.youtube;
+    var holder = el("div");
+    if (t.youtube) {
+      var b = el("button", { type: "button", class: "thumb", "aria-label": Lf("Play {artist}: {title}", { artist: t.artist, title: t.title }) },
+        [el("img", { src: "https://i.ytimg.com/vi/" + t.youtube + "/hqdefault.jpg", alt: "", loading: "lazy" })]);
+      b.addEventListener("click", function () {
+        if (t.embeddable === false) { window.open(url, "_blank", "noopener"); return; }
+        holder.replaceChildren(el("iframe", { src: "https://www.youtube-nocookie.com/embed/" + t.youtube + "?autoplay=1", title: t.title, allow: "autoplay; encrypted-media; picture-in-picture", allowfullscreen: "", referrerpolicy: "strict-origin-when-cross-origin" }));
+      });
+      holder.appendChild(b);
+    }
+    return el("li", { class: "track" }, [holder,
+      el("div", { class: "yr", text: String(t.year || "") }),
+      el("div", { class: "tt", text: t.title }),
+      t.zh_title ? el("div", { class: "zt", text: Lf("“{x}”", { x: t.zh_title }) }) : null,
+      el("div", { class: "ar", text: t.artist }),
+      t.album ? el("div", { class: "ar", text: Lf("From the album {x}", { x: t.album }) }) : null,
+      t.why ? el("p", { class: "why", text: t.why }) : null,
+      t.version ? el("p", { class: "why", style: "color:var(--soft);font-size:14.5px", text: Lf("Video version: {x}", { x: t.version }) }) : null,
+      t.youtube ? el("a", { class: "out", href: url, target: "_blank", rel: "noopener", text: L("Open on YouTube") }) : null
+    ]);
+  }
+
+  /* One shared player plus a compact track list, so the section keeps the same height however many tracks there are. */
+  function jukebox(classic, modern) {
+    var all = classic.concat(modern);
+    if (!all.length) return null;
+    var screen = el("div", { class: "jb-screen" }), note = el("div", { class: "jb-note" }), rows = [];
+    function show(t, play) {
+      var url = "https://www.youtube.com/watch?v=" + t.youtube;
+      rows.forEach(function (r) { r.node.setAttribute("aria-current", r.t === t ? "true" : "false"); });
+      if (!t.youtube) screen.replaceChildren(el("p", { class: "jb-none", text: L("No playable video was found for this track.") }));
+      else if (play && t.embeddable !== false) screen.replaceChildren(el("iframe", { src: "https://www.youtube-nocookie.com/embed/" + t.youtube + "?autoplay=1", title: t.title, allow: "autoplay; encrypted-media; picture-in-picture", allowfullscreen: "", referrerpolicy: "strict-origin-when-cross-origin" }));
+      else {
+        var b = el("button", { type: "button", class: "thumb", "aria-label": Lf("Play {artist}: {title}", { artist: t.artist, title: t.title }) }, [el("img", { src: "https://i.ytimg.com/vi/" + t.youtube + "/hqdefault.jpg", alt: "", loading: "lazy" })]);
+        b.addEventListener("click", function () { if (t.embeddable === false) window.open(url, "_blank", "noopener"); else show(t, true); });
+        screen.replaceChildren(b);
+      }
+      note.replaceChildren.apply(note, [
+        el("div", { class: "tt" }, [t.title, t.zh_title ? el("span", { class: "zt", text: Lf("“{x}”", { x: t.zh_title }) }) : null]),
+        el("div", { class: "ar", text: [t.artist, t.year, t.album ? Lf("album {x}", { x: t.album }) : null].filter(Boolean).join(L(", ")) }),
+        t.why ? el("p", { class: "why", text: t.why }) : null,
+        t.version ? el("p", { class: "ver", text: Lf("Video version: {x}", { x: t.version }) }) : null,
+        t.youtube ? el("a", { class: "out", href: url, target: "_blank", rel: "noopener", text: L("Open on YouTube") }) : null
+      ].filter(Boolean));
+    }
+    function group(title, list) {
+      if (!list.length) return null;
+      return el("div", { class: "jb-group" }, [el("h4", { text: title }), el("ul", {}, list.map(function (t) {
+        var b = el("button", { type: "button", "aria-current": "false" }, [el("span", { class: "y", text: String(t.year || "") }),
+          el("span", { class: "n" }, [el("b", { text: t.title }), el("span", { text: t.artist })])]);
+        b.addEventListener("click", function () { show(t, true); if (matchMedia("(max-width: 899px)").matches) screen.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        rows.push({ node: b, t: t });
+        return el("li", {}, [b]);
+      }))]);
+    }
+    var list = el("div", { class: "jb-list" }, [group(L("Early classics"), classic), group(L("How it sounds today"), modern)]);
+    show(all[0], false);
+    return el("section", { class: "jukebox" }, [
+      el("h3", { class: "sub", text: L("Hear the real recordings") }),
+      el("p", { class: "sec-note", style: "margin-bottom:16px", text: L("Pick a track from the list and it plays in the player. Listen to the early classics first, then the recent ones, and notice what stayed the same and what changed.") }),
+      el("div", { class: "jb" }, [el("div", { class: "jb-main" }, [screen, note]), list])
+    ]);
+  }
+
+  /* ---------- lineage chart ---------- */
+  function lineage(fam, onPick) {
+    var lanes = fam.lanes || [], evs = fam.timeline || [];
+    if (!lanes.length) return null;
+    var NOW = 2026, W = 1280, padL = 30, padR = 70, top = 60, rowH = 70;
+    var y0 = Math.floor(Math.min.apply(null, lanes.map(function (l) { return l.start; }).concat(evs.map(function (e) { return e.year; }))) / 10) * 10;
+    var H = top + lanes.length * rowH + 20;
+    // Families that reach back centuries get a two-part axis: everything before PIVOT is squeezed into a narrow strip.
+    var PIVOT = 1900, split = y0 < 1880, oldShare = !split ? 0 : (y0 < 1500 ? 0.3 : 0.2), inner = W - padL - padR;
+    function x(yr) {
+      if (!split) return padL + (yr - y0) / (NOW - y0) * inner;
+      if (yr <= PIVOT) return padL + (yr - y0) / (PIVOT - y0) * inner * oldShare;
+      return padL + inner * oldShare + (yr - PIVOT) / (NOW - PIVOT) * inner * (1 - oldShare);
+    }
+    function stepFor(span, px, min, opts) { for (var i = 0; i < opts.length; i++) if (px / (span / opts[i]) >= min) return opts[i]; return opts[opts.length - 1]; }
+    var ticks = [], d, st;
+    if (split) {
+      st = stepFor(PIVOT - y0, inner * oldShare, 84, [20, 50, 100, 200, 500]);
+      for (d = Math.ceil(y0 / st) * st; d < PIVOT - st / 2; d += st) ticks.push(d);
+      st = stepFor(NOW - PIVOT, inner * (1 - oldShare), 70, [10, 20]);
+      for (d = PIVOT; d <= NOW; d += st) ticks.push(d);
+    } else {
+      st = stepFor(NOW - y0, inner, 70, [10, 20]);
+      for (d = y0; d <= NOW; d += st) ticks.push(d);
+    }
+    var idx = {}; lanes.forEach(function (l, i) { idx[l.id] = i; });
+    function y(id) { return top + (idx[id] !== undefined ? idx[id] : 0) * rowH + 34; }
+    var cardIds = {}; (fam.genres || []).forEach(function (g) { cardIds[g.id] = true; });
+    var s = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": Lf("{x}: family tree and timeline", { x: fam.name }) });
+    if (split) s.appendChild(svg("rect", { x: padL, y: 34, width: x(PIVOT) - padL, height: H - 44, fill: "#EDEFE8" }));
+    ticks.forEach(function (d) {
+      s.appendChild(svg("line", { x1: x(d), x2: x(d), y1: 34, y2: H - 10, stroke: "#D3D7CE", "stroke-width": 1 }));
+      s.appendChild(svg("text", { x: x(d) + 6, y: 26, "font-size": 17, "font-weight": 700, fill: "#555B66" }, Lf("{y}", { y: d })));
+    });
+    s.appendChild(svg("line", { x1: x(NOW), x2: x(NOW), y1: 34, y2: H - 10, stroke: "#15171C", "stroke-width": 2, "stroke-dasharray": "4 5" }));
+    s.appendChild(svg("text", { x: x(NOW) + 8, y: 26, "font-size": 17, "font-weight": 900, fill: "#15171C" }, L("Now")));
+    lanes.forEach(function (l) {
+      var col = cardIds[l.id] ? "var(--fam)" : "#9AA0A8";
+      if (l.parent && idx[l.parent] !== undefined) {
+        var x1 = x(l.start) - 26, yp = y(l.parent), yc = y(l.id);
+        s.appendChild(svg("path", { d: "M" + x1 + " " + yp + " C" + (x1 + 14) + " " + yp + " " + (x(l.start) - 14) + " " + yc + " " + x(l.start) + " " + yc, fill: "none", stroke: col, "stroke-width": 3, "stroke-dasharray": "2 6", "stroke-linecap": "round" }));
+      }
+      s.appendChild(svg("line", { x1: x(l.start), x2: x(l.end || NOW), y1: y(l.id), y2: y(l.id), stroke: col, "stroke-width": cardIds[l.id] ? 9 : 5, "stroke-linecap": "round" }));
+      s.appendChild(svg("text", { x: x(l.start) + 2, y: y(l.id) - 19, "font-size": 20, "font-weight": 900, fill: cardIds[l.id] ? "var(--fam)" : "#555B66", style: "font-family:'Bricolage Grotesque','Noto Sans TC',sans-serif" }, l.label));
+    });
+    var dots = [];
+    evs.forEach(function (e, i) {
+      var g = svg("g", { class: "ev-dot", tabindex: 0, role: "button", "aria-label": Lf("{y}: {t}", { y: e.year, t: e.title }) });
+      var cx = x(e.year), cy = y(e.lane);
+      g.appendChild(svg("circle", { cx: cx, cy: cy, r: 26, fill: "transparent", stroke: "none" }));
+      g.appendChild(svg("circle", { class: "dot", cx: cx, cy: cy, r: 15, fill: "#15171C", stroke: "#fff", "stroke-width": 3 }));
+      g.appendChild(svg("text", { x: cx, y: cy + 5.5, "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: "#fff", "pointer-events": "none" }, String(i + 1)));
+      g.appendChild(svg("title", {}, Lf("{y}: {t}", { y: e.year, t: e.title })));
+      function pick() { onPick(i); }
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", function (k) { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); pick(); } });
+      dots.push(g); s.appendChild(g);
+    });
+    return { node: el("div", { class: "chart-scroll", tabindex: 0 }, [s]), dots: dots, split: split, pivot: PIVOT };
+  }
+
+  function marks(g) {
+    return el("ul", { class: "marks" }, (g.listen_for || []).map(function (m) {
+      return typeof m === "string" ? el("li", { text: m }) : el("li", {}, [el("b", { text: m.title }), m.text]);
+    }));
+  }
+
+  /* ---------- study view ---------- */
+  function renderFamily(fam, root, jump) {
+    var colour = FAMILY_COLOURS[fam.id] || FAMILY_COLOURS.edm;
+    document.documentElement.style.setProperty("--fam", colour[0]);
+    document.documentElement.style.setProperty("--fam-tint", colour[1]);
+    document.documentElement.style.setProperty("--paper", colour[2]);
+    document.querySelector(".bar").classList.add("filled");
+    var byId = {}; (fam.genres || []).forEach(function (g) { byId[g.id] = g; });
+
+    root.appendChild(el("div", { class: "wrap hero" }, [
+      fam.en && fam.en !== fam.name ? el("div", { class: "en", text: fam.en }) : null,
+      el("h1", { text: fam.name }),
+      fam.tagline ? el("p", { class: "tagline", text: fam.tagline }) : null,
+      el("div", { class: "hero-body" }, [paras(fam.intro || fam.overview), photos(IMAGES.family, 4)])
+    ]));
+
+    // lineage
+    var list = el("ol", { class: "events" });
+    var items = (fam.timeline || []).map(function (e, i) {
+      var li = el("li", { id: "ev" + i }, [el("span", { class: "n", text: String(i + 1) }),
+        el("div", {}, [el("div", { class: "yr", text: String(e.year) }), el("div", { class: "t", text: e.title || "" }), el("div", { class: "d", text: e.text || e.event || "" })])]);
+      list.appendChild(li); return li;
+    });
+    var chart = lineage(fam, function (i) {
+      items.forEach(function (li, j) { li.classList.toggle("on", i === j); });
+      chart.dots.forEach(function (d, j) { d.classList.toggle("on", i === j); });
+      items[i].scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    root.appendChild(el("section", { class: "block" }, [el("div", { class: "wrap" }, [
+      el("h2", { class: "sec", text: L("Family tree and timeline") }),
+      el("p", { class: "sec-note", text: L("Each horizontal line is one genre, drawn from the time it was born until today. A dotted line shows which genre it grew out of. Click a number on the chart to see what happened that year.") + (chart && chart.split ? Lf(" Note: the years before {y} cover a very long stretch, so the chart squeezes them into the gray band on the left. One step there stands for many more years.", { y: chart.pivot }) : "") }),
+      chart ? el("p", { class: "swipe", text: L("← Swipe sideways to see the whole chart →") }) : null, chart ? chart.node : null, list
+    ])]));
+
+    // tempo comparison (skipped when no genre in the family has a usual tempo range)
+    var withTempo = (fam.genres || []).filter(function (g) { return g.bpm_range; }).length;
+    if (withTempo) root.appendChild(el("section", { class: "block" }, [el("div", { class: "wrap" }, [
+      el("h2", { class: "sec", text: L("Fast and slow") }),
+      el("p", { class: "sec-note", text: L("BPM means beats per minute: the bigger the number, the faster the music. Each bar shows the usual tempo range of a genre.") + (withTempo < (fam.genres || []).length ? L(" Genres with no steady beat, or with widely varying tempo, are left out.") : "") }),
+      el("div", { class: "tempo" }, (fam.genres || []).map(tempoRow).concat([tempoAxis()]))
+    ])]));
+
+    // rhythm blocks
+    if ((fam.rhythms || []).length) {
+      // Families whose loops are not drum beats set rhythms_heading / rhythms_note and may omit `pattern`.
+      var hasGrid = fam.rhythms.some(function (r) { return r.pattern && r.pattern.rows; });
+      root.appendChild(el("section", { class: "block" }, [el("div", { class: "wrap" }, [
+        el("h2", { class: "sec", text: fam.rhythms_heading || (Lf("Start with {n} drum patterns", { n: fam.rhythms.length })) }),
+        el("p", { class: "sec-note", text: (fam.rhythms_note ? fam.rhythms_note + " " : L("In this family, the drum pattern is the easiest way to tell genres apart.")) + (hasGrid ? L(" Each grid reads left to right as one bar, cut into 16 steps, four steps to a beat. A filled step means a hit at that moment.") : "") }),
+        !hasGrid ? null : el("div", { class: "legend" }, [
+          el("span", {}, [el("i", { style: "width:20px;height:20px;border-radius:50%;background:var(--kick)" }), L("Kick drum: the deep “boom”")]),
+          el("span", {}, [el("i", { style: "width:17px;height:17px;border-radius:3px;background:var(--snare)" }), L("Snare or clap: the sharp “crack”")]),
+          el("span", {}, [el("i", { style: "width:7px;height:18px;border-radius:2px;background:var(--hat)" }), L("Hi-hat: the thin “tss”")]),
+          el("span", {}, [el("i", { style: "width:17px;height:17px;border-radius:50%;border:3px solid var(--hat)" }), L("Open hi-hat: a longer “tssss”")])
+        ]),
+        el("div", { class: "rhythms" }, fam.rhythms.map(function (r) {
+          return el("div", { class: "rhythm" }, [
+            el("h3", { text: r.term }), r.zh ? el("div", { class: "z", text: r.zh }) : null,
+            el("p", { class: "m", text: r.meaning }),
+            drum(r.pattern, L("Drum grid")),
+            takesDuo(r.clips, null, r.clip_labels || [L("Suno-made drums 1"), L("Suno-made drums 2")])
+          ]);
+        }))
+      ])]));
+    }
+
+    // dictionary
+    if ((fam.terms || []).length) {
+      root.appendChild(el("section", { class: "block" }, [el("div", { class: "wrap" }, [
+        el("h2", { class: "sec", text: L("Mini glossary") }),
+        el("p", { class: "sec-note", text: L("These words come up again and again below. Skim them now and come back when you forget one.") }),
+        el("ul", { class: "dict" }, fam.terms.map(function (t) {
+          return el("li", {}, [el("div", { class: "w", text: t.term }), t.zh ? el("div", { class: "z", text: t.zh }) : null, el("div", { class: "x", text: t.explain })]);
+        }))
+      ])]));
+    }
+
+    // genres
+    (fam.genres || []).forEach(function (g) {
+      jump.appendChild(el("a", { href: "#" + g.id, text: g.name }));
+      var axis = el("div", { class: "tempo-axis", style: "height:26px" });
+      for (var v = 60; v <= 180; v += 40) axis.appendChild(el("i", { style: "left:" + pct(v), text: String(v) }));
+      var side = el("div", { class: "genre-side" }, [
+        takesDuo(g.takes, g.prompt),
+        el("div", { class: "promptbox" }, [el("div", { class: "k", text: L("Both demos were made by giving Suno this prompt") }), el("code", { text: g.prompt }), g.prompt_zh ? el("p", { text: g.prompt_zh }) : null,
+          g.lyrics ? el("div", { class: "k", style: "margin-top:14px", text: L("Lyrics it was asked to sing (written for this demo)") }) : null,
+          g.lyrics ? el("code", { style: "white-space:pre-line", text: g.lyrics }) : null,
+          g.lyrics_zh ? el("p", { text: g.lyrics_zh }) : null]),
+        g.compare ? el("details", { class: "cmp" }, [el("summary", { text: g.compare.label }),
+          el("div", { class: "promptbox" }, [el("div", { class: "k", text: L("Only this was written") }), el("code", { text: g.compare.prompt })]),
+          takesDuo(g.compare.takes, g.compare.prompt, [L("Name only 1"), L("Name only 2")]), el("p", { class: "note", text: g.compare.note })]) : null,
+        drum(g.pattern, Lf("A typical {x} beat", { x: g.name })),
+        g.bpm_range ? el("div", { class: "mini-tempo" }, [el("div", { class: "cap", text: Lf("Usual tempo: {a}–{b} beats per minute", { a: g.bpm_range[0], b: g.bpm_range[1] }) }),
+          el("div", { class: "tempo-track" }, [band(g, false)]), axis]) : null
+      ]);
+      var lm = LANDMARKS[g.id] || g.landmarks || [];
+      // era: "classic" (early landmark) or "modern" (recent mainstream release); older data used `added: true` for modern.
+      var modern = lm.filter(function (t) { return t.era === "modern" || (!t.era && t.added); });
+      var classic = lm.filter(function (t) { return modern.indexOf(t) < 0; });
+      var main = el("div", { class: "genre-main" }, [
+        el("section", {}, [el("h3", { class: "sub", text: L("Where it came from") }), paras(g.born)]),
+        el("section", {}, [el("h3", { class: "sub", text: L("What to listen for") }), marks(g)]),
+        el("section", {}, [el("h3", { class: "sub", text: L("A short story") }), paras(g.story || g.detail)]),
+        g.descendants ? el("section", {}, [el("h3", { class: "sub", text: L("What grew out of it") }), paras(g.descendants)]) : null
+      ]);
+      root.appendChild(el("article", { class: "genre", id: g.id }, [el("div", { class: "wrap" }, [
+        el("div", { class: "genre-head" }, [
+          el("div", {}, [el("h2", { text: g.name })]),
+          el("div", {}, [g.zh ? el("div", { class: "zh", text: g.zh }) : null, g.one_liner ? el("p", { class: "one", text: g.one_liner }) : null])
+        ]),
+        g.name_origin ? el("div", { class: "prose", style: "margin-bottom:34px" }, [el("div", { class: "origin" }, [el("b", { text: L("Where the name comes from") }), g.name_origin])]) : null,
+        el("div", { class: "genre-body" }, [side, main]),
+        (function () { var ph = photos(IMAGES[g.id], 4); if (ph) ph.className = "photos wide"; return ph; })(),
+        jukebox(classic, modern)
+      ])]));
+    });
+
+    // pairs
+    if ((fam.pairs || []).length) {
+      root.appendChild(el("section", { class: "block", id: "pairs" }, [el("div", { class: "wrap" }, [
+        el("h2", { class: "sec", text: L("Easy to mix up: side by side") }),
+        el("p", { class: "sec-note", text: L("Listen to one demo of each, read the note below, then listen again.") })
+      ].concat(fam.pairs.map(function (p) {
+        function sideOf(id) {
+          var g = byId[id]; if (!g) return null;
+          return el("div", { class: "side" }, [el("h3", {}, [g.name, el("small", { text: g.zh || "" })]),
+            clip(g.takes[0].id, Lf("{x} demo", { x: g.name }), g.takes[0], g.prompt), drum(g.pattern, L("Typical beat"))]);
+        }
+        return el("div", { class: "pair" }, [sideOf(p.a), sideOf(p.b), el("p", { class: "diff", text: p.difference })]);
+      })))]));
+      jump.appendChild(el("a", { href: "#pairs", text: L("Compare") }));
+    }
+  }
+
+  /* ---------- quiz view ---------- */
+  function buildQuiz(root) {
+    stopDrum(); root.replaceChildren();
+    var genres = [], pool = [];
+    FAMILIES.forEach(function (f) { (f.genres || []).forEach(function (g) { genres.push(g); (g.takes || []).forEach(function (t) { pool.push({ g: g, t: t }); }); }); });
+    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp; }
+    var right = 0, done = 0;
+    var score = el("div", { class: "score", "aria-live": "polite", text: "0 / 0" });
+    var again = el("button", { type: "button", class: "ghost", text: L("Shuffle again") });
+    again.addEventListener("click", function () { buildQuiz(root); });
+    var wrap = el("div", { class: "wrap" }, [
+      el("div", { class: "quiz-top" }, [el("h1", { text: L("Blind listening quiz") }), score, again]),
+      el("p", { class: "sec-note", text: L("Press play, listen for 30 seconds and guess the genre. After you choose, the key points of the right genre open up, so a wrong guess still teaches you something.") })
+    ]);
+    var listEl = el("div", { class: "qlist" });
+    pool.forEach(function (item, n) {
+      var card = el("div", { class: "q" }, [el("div", { class: "no", text: Lf("Question {n}", { n: n + 1 }) }),
+        el("div", { class: "crop" }, [el("iframe", { src: "https://suno.com/embed/" + item.t.id, title: Lf("Question {n}", { n: n + 1 }), loading: "lazy", allow: "autoplay; encrypted-media" })])]);
+      var opts = el("div", { class: "opts" });
+      genres.forEach(function (g) {
+        var b = el("button", { type: "button", text: g.name });
+        b.addEventListener("click", function () {
+          var ok = g.id === item.g.id; done++; if (ok) right++;
+          score.textContent = right + " / " + done;
+          Array.prototype.forEach.call(opts.children, function (o, k) { o.disabled = true; if (genres[k].id === item.g.id) o.classList.add("right"); });
+          if (!ok) b.classList.add("wrong");
+          var a = item.g;
+          card.appendChild(el("div", { class: "reveal" }, [
+            el("div", { class: "v", text: ok ? L("Correct") : L("Not this one. No problem: see what the difference is") }),
+            el("div", { class: "g" }, [a.name, el("small", { text: a.zh || "" })]),
+            a.one_liner ? el("p", { text: a.one_liner }) : null,
+            marks(a), drum(a.pattern, Lf("A typical {x} beat", { x: a.name })),
+            paras(a.story || a.detail),
+            el("div", {}, [infoButton(item.t, a.prompt), L(" Measurements for this clip")])
+          ]));
+        });
+        opts.appendChild(b);
+      });
+      card.appendChild(opts); listEl.appendChild(card);
+    });
+    wrap.appendChild(listEl); root.appendChild(wrap);
+  }
+
+  /* ---------- boot ---------- */
+  var study = document.getElementById("study"), quiz = document.getElementById("quiz"), jump = document.getElementById("jump");
+  var modeSwitch = document.querySelector(".switch");
+  // Keep anchor jumps clear of the sticky bar, whatever height it wraps to.
+  var barEl = document.querySelector(".bar");
+  function setBarH() { document.documentElement.style.setProperty("--bar-h", barEl.offsetHeight + "px"); }
+  if (window.ResizeObserver) new ResizeObserver(setBarH).observe(barEl); else setBarH();
+  function load(src) {
+    return new Promise(function (done) { var s = document.createElement("script"); s.src = src; s.onload = s.onerror = function () { done(); }; document.head.appendChild(s); });
+  }
+  function home() {
+    modeSwitch.hidden = true;
+    study.classList.add("home");
+    study.appendChild(el("div", { class: "wrap hero" }, [
+      el("h1", { class: "home-title", text: L("Genre Atlas") }),
+      el("p", { class: "tagline", text: L("Pick a music family. Read the stories, listen along, and get to know the world's genres.") }),
+      el("ul", { class: "fams" }, INDEX.map(function (f) {
+        var c = FAMILY_COLOURS[f.id] || FAMILY_COLOURS.edm;
+        var inner = [el("span", { class: "fn", text: LANG === "zh" ? f.name : f.en }), LANG === "zh" ? el("span", { class: "fe", text: f.en }) : null, f.ready ? null : el("span", { class: "fs", text: L("Not ready yet") })];
+        return el("li", {}, [f.ready ? el("a", { href: withLang("?f=" + f.id), style: "background:" + c[0] }, inner) : el("div", { class: "off", style: "border-color:" + c[0] + ";color:" + c[0] }, inner)]);
+      }))
+    ]));
+  }
+  if (!famId) home();
+  else Promise.all(["family", "landmarks", "images"].map(function (k) { return load("data/" + LANG + "/" + famId + "." + k + ".js"); })).then(function () {
+    var fam = (window.FAMILIES || {})[famId];
+    LANDMARKS = (window.LANDMARKS || {})[famId] || {};
+    IMAGES = (window.IMAGES || {})[famId] || {};
+    if (!fam) { modeSwitch.hidden = true; study.appendChild(el("div", { class: "wrap hero" }, [el("p", { text: Lf("Could not find the data files for this family ({x}).", { x: famId }) }), el("p", {}, [el("a", { href: withLang("index.html"), text: L("Back to the list of families") })])])); return; }
+    FAMILIES = [fam];
+    document.title = fam.name + " | " + L("Genre Atlas");
+    renderFamily(fam, study, jump);
+  });
+  var bs = document.getElementById("m-study"), bq = document.getElementById("m-quiz"), built = false;
+  function setMode(q) {
+    stopDrum();
+    study.hidden = q; quiz.hidden = !q; jump.hidden = q;
+    bs.setAttribute("aria-pressed", String(!q)); bq.setAttribute("aria-pressed", String(q));
+    if (q && !built) { buildQuiz(quiz); built = true; }
+    window.scrollTo(0, 0);
+  }
+  bs.addEventListener("click", function () { setMode(false); });
+  bq.addEventListener("click", function () { setMode(true); });
+})();
+</script>
+</body>
+</html>
