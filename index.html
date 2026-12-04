@@ -65,6 +65,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bar.filled .switch { border-color: #fff; }
 .bar.filled .switch button[aria-pressed="true"] { background: #fff; color: var(--fam); }
 .bar.filled :focus-visible { outline-color: #fff; }
+/* Touch devices: the bar slides away while scrolling down and comes back on scrolling up. */
+.bar { transition: transform 0.25s ease; }
+.bar.tucked { transform: translateY(-100%); }
 
 /* hero */
 .hero { padding-top: clamp(36px, 6vw, 84px); padding-bottom: 28px; }
@@ -292,6 +295,15 @@ footer p + p { margin-top: 8px; }
   .bar nav a { flex: none; white-space: nowrap; padding: 8px 12px; }
   .bar .tools { margin-bottom: 6px; }
 }
+/* Rotate hint: shown on touch devices held upright, since the page always uses the 1280px desktop layout.
+   Sizes are in vw so the card keeps the same size on screen after the browser zooms the page out. */
+.rotate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(21, 23, 28, 0.86); color: #fff; text-align: center; padding: 6vw; }
+.rotate .box { max-width: 80vw; }
+.rotate svg { width: 30vw; height: auto; display: block; margin: 0 auto 4vw; animation: rotate-hint 2.4s ease-in-out infinite; }
+.rotate h2 { font-weight: 900; font-size: 7vw; line-height: 1.3; }
+.rotate p { font-size: 4.4vw; line-height: 1.6; margin-top: 2vw; opacity: 0.85; }
+.rotate button { margin-top: 6vw; border: 0.4vw solid #fff; background: transparent; color: #fff; border-radius: 99px; padding: 1.8vw 5vw; font-weight: 700; font-size: 4.4vw; }
+@keyframes rotate-hint { 0%, 20% { transform: rotate(0deg); } 50%, 75% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -426,7 +438,10 @@ footer p + p { margin-top: 8px; }
       "Key": "調性",
       "Meter": "拍號",
       "Length": "長度",
-      "Now": "現在"
+      "Now": "現在",
+      "Please turn your device sideways": "請把畫面轉成橫式",
+      "This site uses the full desktop layout, which is much easier to read in landscape.": "這個網站用的是電腦版版面，橫著看會清楚很多。",
+      "Keep reading upright": "繼續直式瀏覽"
   };
   function L(s) { return LANG === "zh" && ZH[s] !== undefined ? ZH[s] : s; }
   function Lf(s, vars) { return L(s).replace(/\{(\w+)\}/g, function (m, k) { return vars[k] === undefined ? "" : vars[k]; }); }
@@ -983,6 +998,44 @@ footer p + p { margin-top: 8px; }
   }
   bs.addEventListener("click", function () { setMode(false); });
   bq.addEventListener("click", function () { setMode(true); });
+  // Ask touch-device users holding the device upright to turn it sideways; dismissable for this visit.
+  (function () {
+    var seen = false;
+    try { seen = sessionStorage.getItem("rotate-dismissed") === "1"; } catch (e) {}
+    var touch = matchMedia("(pointer: coarse)"), portrait = matchMedia("(orientation: portrait)");
+    var phone = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="52" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="32" cy="50" r="2.6" fill="currentColor"/></svg>';
+    var box = el("div", { class: "box" }, [el("h2", { id: "rotate-t", text: L("Please turn your device sideways") }), el("p", { text: L("This site uses the full desktop layout, which is much easier to read in landscape.") })]);
+    box.insertAdjacentHTML("afterbegin", phone);
+    var btn = el("button", { type: "button", text: L("Keep reading upright") });
+    box.appendChild(btn);
+    var ov = el("div", { class: "rotate", role: "dialog", "aria-modal": "true", "aria-labelledby": "rotate-t", hidden: "" }, [box]);
+    document.body.appendChild(ov);
+    function update() {
+      var show = !seen && touch.matches && portrait.matches;
+      if (show && ov.hidden) { ov.hidden = false; btn.focus({ preventScroll: true }); }
+      else if (!show) ov.hidden = true;
+    }
+    btn.addEventListener("click", function () {
+      seen = true;
+      try { sessionStorage.setItem("rotate-dismissed", "1"); } catch (e) {}
+      update();
+    });
+    [touch, portrait].forEach(function (m) { if (m.addEventListener) m.addEventListener("change", update); else m.addListener(update); });
+    window.addEventListener("resize", update);
+    update();
+  })();
+  // Touch devices: tuck the top bar away while scrolling down, bring it back on any scroll up.
+  (function () {
+    var touch = matchMedia("(pointer: coarse)"), bar = document.querySelector(".bar"), lastY = window.scrollY;
+    function onScroll() {
+      var y = window.scrollY, dy = y - lastY;
+      if (!touch.matches || y <= bar.offsetHeight) bar.classList.remove("tucked");
+      else if (dy > 6 && !bar.contains(document.activeElement)) bar.classList.add("tucked");
+      else if (dy < -6) bar.classList.remove("tucked");
+      if (Math.abs(dy) > 6 || y <= bar.offsetHeight) lastY = y;
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+  })();
 })();
 </script>
 </body>
