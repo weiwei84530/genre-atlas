@@ -750,8 +750,9 @@ footer p + p { margin-top: 8px; }
     lanes.forEach(function (l) {
       var col = cardIds[l.id] ? "var(--fam)" : "#9AA0A8";
       if (l.parent && idx[l.parent] !== undefined) {
-        var x1 = x(l.start) - 26, yp = y(l.parent), yc = y(l.id);
-        s.appendChild(svg("path", { d: "M" + x1 + " " + yp + " C" + (x1 + 14) + " " + yp + " " + (x(l.start) - 14) + " " + yc + " " + x(l.start) + " " + yc, fill: "none", stroke: col, "stroke-width": 3, "stroke-dasharray": "2 6", "stroke-linecap": "round" }));
+        // Start the link on the parent's line: never left of where the parent begins (they can share a start year).
+        var xs = x(l.start), x1 = Math.max(xs - 26, x(lanes[idx[l.parent]].start)), bend = Math.min(14, (xs - x1) / 2), yp = y(l.parent), yc = y(l.id);
+        s.appendChild(svg("path", { d: "M" + x1 + " " + yp + " C" + (x1 + bend) + " " + yp + " " + (xs - bend) + " " + yc + " " + xs + " " + yc, fill: "none", stroke: col, "stroke-width": 3, "stroke-dasharray": "2 6", "stroke-linecap": "round" }));
       }
       s.appendChild(svg("line", { x1: x(l.start), x2: x(l.end || NOW), y1: y(l.id), y2: y(l.id), stroke: col, "stroke-width": cardIds[l.id] ? 9 : 5, "stroke-linecap": "round" }));
       s.appendChild(svg("text", { x: x(l.start) + 2, y: y(l.id) - 19, "font-size": 20, "font-weight": 900, fill: cardIds[l.id] ? "var(--fam)" : "#555B66", style: "font-family:'Bricolage Grotesque','Noto Sans TC',sans-serif" }, l.label));
