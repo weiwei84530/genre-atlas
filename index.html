@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=1280">
 <title>Genre Atlas</title>
 <meta name="description" content="Learn the world's music genres by ear: 13 music families and 130 genres, each with short audio demos, a drum-pattern diagram, a short history and real recordings to compare.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -57,12 +57,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .home::before { content: ""; position: absolute; top: clamp(-260px, -16vw, -90px); right: clamp(-300px, -18vw, -110px); width: clamp(420px, 78vw, 1100px); aspect-ratio: 1;
   background: url(record.svg) no-repeat center / contain; opacity: 0.14; pointer-events: none; }
 .home > * { position: relative; }
-@media (max-width: 480px) {
-  .bar .brand { font-size: 17px; letter-spacing: 0; }
-  .bar .tools { gap: 8px; }
-  .switch button { padding: 6px 10px; font-size: 14.5px; }
-  .bar .lang { font-size: 14px; }
-}
 .bar .lang { font-weight: 700; font-size: 15px; color: var(--ink); text-underline-offset: 4px; white-space: nowrap; }
 /* On a family page the bar takes that family's colour (the colour of its tile on the home page). */
 .bar.filled { background: var(--fam); }
@@ -124,7 +118,6 @@ section.block { padding: clamp(40px, 6vw, 80px) 0; border-top: 2px solid var(--i
 .tempo-axis { position: relative; height: 54px; margin-top: 6px; }
 .tempo-axis i { position: absolute; top: 0; transform: translateX(-50%); font-style: normal; font-family: var(--display); font-size: 14px; color: var(--soft); }
 .tempo-axis b { position: absolute; top: 22px; transform: translateX(-50%); font-size: 13.5px; font-weight: 500; white-space: nowrap; color: var(--ink); background: var(--paper); padding: 0 8px; border-radius: 99px; }
-@media (max-width: 640px) { .tempo-row { grid-template-columns: 96px 1fr; } .tempo-row .nm { font-size: 14px; } .tempo-band span { display: none; } .tempo-axis b { display: none; } .tempo-axis { height: 24px; } }
 .tempo-band.end span { left: auto; right: 100%; margin: 0 8px 0 0; }
 
 /* drum grid */
@@ -160,7 +153,6 @@ section.block { padding: clamp(40px, 6vw, 80px) 0; border-top: 2px solid var(--i
 .rhythm .z { font-weight: 700; color: var(--fam); font-size: 20px; }
 .rhythm p.m { margin: 8px 0 14px; }
 .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
-@media (max-width: 560px) { .duo { grid-template-columns: 1fr; } }
 
 /* suno player */
 .clip iframe, .q iframe { width: 100%; height: 160px; border: 0; border-radius: 8px; background: #1b2a4a; display: block; }
@@ -288,9 +280,6 @@ footer { border-top: 2px solid var(--ink); padding: 26px 0 60px; font-size: 15px
 footer p { max-width: 46em; }
 footer p + p { margin-top: 8px; }
 
-/* small screens */
-.swipe { display: none; font-size: 14.5px; color: var(--soft); margin-bottom: 6px; }
-@media (max-width: 1040px) { .swipe { display: block; } }
 [popover] { max-height: 85vh; overflow-y: auto; }
 .jb-screen { scroll-margin-top: calc(var(--bar-h, 60px) + 12px); }
 @media all {
@@ -302,15 +291,6 @@ footer p + p { margin-top: 8px; }
   .bar nav::-webkit-scrollbar { display: none; }
   .bar nav a { flex: none; white-space: nowrap; padding: 8px 12px; }
   .bar .tools { margin-bottom: 6px; }
-}
-@media (max-width: 640px) { .reveal .g { font-size: 36px; } .reveal .g small { display: block; margin: 4px 0 0; } }
-@media (max-width: 480px) {
-  .genre-head h2 { font-size: clamp(40px, 14vw, 60px); text-wrap: balance; }
-  .grid { grid-template-columns: 58px repeat(16, minmax(0, 1fr)); gap: 2px; } .grid .lab { font-size: 12.5px; } .drum { padding: 14px 10px; }
-}
-@media (pointer: coarse) {
-  .info { width: 40px; height: 40px; }
-  .jb-note .out { display: inline-block; padding: 8px 0; }
 }
 [hidden] { display: none !important; }
 </style>
@@ -397,7 +377,6 @@ footer p + p { margin-top: 8px; }
       "Hi-hat: the thin “tss”": "腳踏鈸（hi-hat）：細細的「嘶」",
       "Lyrics it was asked to sing (written for this demo)": "請它唱的歌詞（為這個示範原創的）",
       "Not this one. No problem: see what the difference is": "這題是另一種，沒關係，看看差在哪",
-      "← Swipe sideways to see the whole chart →": "← 左右滑動可以看完整的圖 →",
       "Open hi-hat: a longer “tssss”": "打開的腳踏鈸：拉長的「嘶——」",
       "No playable video was found for this track.": "這首沒有找到可以放的影片。",
       "Drum grid: one bar in 16 steps": "鼓點圖：一小節 16 格",
@@ -703,7 +682,7 @@ footer p + p { margin-top: 8px; }
       return el("div", { class: "jb-group" }, [el("h4", { text: title }), el("ul", {}, list.map(function (t) {
         var b = el("button", { type: "button", "aria-current": "false" }, [el("span", { class: "y", text: String(t.year || "") }),
           el("span", { class: "n" }, [el("b", { text: t.title }), el("span", { text: t.artist })])]);
-        b.addEventListener("click", function () { show(t, true); if (matchMedia("(max-width: 899px)").matches) screen.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        b.addEventListener("click", function () { show(t, true); });
         rows.push({ node: b, t: t });
         return el("li", {}, [b]);
       }))]);
@@ -815,7 +794,7 @@ footer p + p { margin-top: 8px; }
     root.appendChild(el("section", { class: "block" }, [el("div", { class: "wrap" }, [
       el("h2", { class: "sec", text: L("Family tree and timeline") }),
       el("p", { class: "sec-note", text: L("Each horizontal line is one genre, drawn from the time it was born until today. A dotted line shows which genre it grew out of. Click a number on the chart to see what happened that year.") + (chart && chart.split ? Lf(" Note: the years before {y} cover a very long stretch, so the chart squeezes them into the gray band on the left. One step there stands for many more years.", { y: chart.pivot }) : "") }),
-      chart ? el("p", { class: "swipe", text: L("← Swipe sideways to see the whole chart →") }) : null, chart ? chart.node : null, list
+      chart ? chart.node : null, list
     ])]));
 
     // tempo comparison (skipped when no genre in the family has a usual tempo range)
